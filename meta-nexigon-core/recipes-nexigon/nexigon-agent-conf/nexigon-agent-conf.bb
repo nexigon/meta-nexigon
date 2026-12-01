@@ -8,7 +8,7 @@ SRC_URI = "file://agent.toml \
            file://nexigon-device-fingerprint-random-uuid"
 S = "${UNPACKDIR}"
 
-RDEPENDS:${PN} = "nexigon-agent-service"
+RDEPENDS:${PN} = "nexigon-agent-service ${@'nexigon-firewall' if d.getVar('NEXIGON_FIREWALL') == 'manage' else ''}"
 
 # Static credentials. Without them, the agent uses the credentials saved by
 # provisioning.
@@ -56,6 +56,14 @@ NEXIGON_OTA_RANDOMIZED_DELAY ??= ""
 # Verify Rugix bundles with the hash from the asset metadata when present.
 NEXIGON_OTA_RUGIX_USE_BUNDLE_HASH ??= "0"
 
+# Firewall integration of the agent:
+#   ""        - none (default)
+#   "report"  - report the firewalls of the device
+#   "manage"  - also block incoming connections that no rule allows, which
+#               installs `nexigon-firewall`. With provisioning, the initial
+#               rules allow the pairing port.
+NEXIGON_FIREWALL ??= ""
+
 python do_validate_config() {
     fp = d.getVar('NEXIGON_DEVICE_FINGERPRINT')
     if not fp:
@@ -70,6 +78,10 @@ python do_validate_config() {
         bb.fatal('NEXIGON_PROVISIONING requires empty NEXIGON_HUB_URL and NEXIGON_TOKEN')
     if d.getVar('NEXIGON_PROVISIONING') == '1' and '[provisioning]' in (d.getVar('NEXIGON_AGENT_EXTRA_CONF') or ''):
         bb.fatal('NEXIGON_AGENT_EXTRA_CONF must not contain [provisioning] when NEXIGON_PROVISIONING is "1"')
+    if d.getVar('NEXIGON_FIREWALL') not in ('', 'report', 'manage'):
+        bb.fatal('NEXIGON_FIREWALL must be "", "report", or "manage"')
+    if d.getVar('NEXIGON_FIREWALL') and '[integrations.firewall]' in (d.getVar('NEXIGON_AGENT_EXTRA_CONF') or ''):
+        bb.fatal('NEXIGON_AGENT_EXTRA_CONF must not contain [integrations.firewall] when NEXIGON_FIREWALL is set')
     updates = d.getVar('NEXIGON_SYSTEM_UPDATES')
     if updates not in ('', 'rugix', 'rauc'):
         bb.fatal('NEXIGON_SYSTEM_UPDATES must be "", "rugix", or "rauc"')
@@ -126,6 +138,12 @@ EOF
     if [ -n "${NEXIGON_AGENT_DATA_DIR}" ]; then
         echo "data-path = \"${NEXIGON_AGENT_DATA_DIR}\"" >> ${D}${sysconfdir}/nexigon/agent.toml
         mounts="$mounts ${NEXIGON_AGENT_DATA_DIR}"
+        # The firewall service restores the rules saved in the data directory.
+        if [ "${NEXIGON_FIREWALL}" = "manage" ]; then
+            install -d ${D}${systemd_system_unitdir}/nexigon-firewall.service.d
+            printf '[Unit]\nRequiresMountsFor=%s\n' "${NEXIGON_AGENT_DATA_DIR}" \
+                > ${D}${systemd_system_unitdir}/nexigon-firewall.service.d/persistent-dirs.conf
+        fi
     fi
     if [ -n "$mounts" ]; then
         install -d ${D}${systemd_system_unitdir}/nexigon-agent.service.d
@@ -176,6 +194,22 @@ EOF
         fi
     fi
 
+    if [ -n "${NEXIGON_FIREWALL}" ]; then
+        printf '\n[integrations.firewall]\nenabled = true\n' >> ${D}${sysconfdir}/nexigon/agent.toml
+        if [ "${NEXIGON_FIREWALL}" = "manage" ]; then
+            echo "manage = true" >> ${D}${sysconfdir}/nexigon/agent.toml
+            if [ "${NEXIGON_PROVISIONING}" = "1" ]; then
+                cat >> ${D}${sysconfdir}/nexigon/agent.toml <<EOF
+
+[integrations.firewall.initial.rules.pairing]
+description = "Pairing with Nexigon"
+protocol = "tcp"
+ports = ["6947"]
+EOF
+            fi
+        fi
+    fi
+
     install -d ${D}${libexecdir}/nexigon
     if [ "${NEXIGON_DEVICE_FINGERPRINT}" = "machine-id" ]; then
         install -m 0755 ${UNPACKDIR}/nexigon-device-fingerprint-machine-id \
@@ -195,4 +229,5 @@ EOF
     fi
 }
 
-FILES:${PN} += "${systemd_system_unitdir}/nexigon-agent.service.d"
+FILES:${PN} += "${systemd_system_unitdir}/nexigon-agent.service.d \
+                 ${systemd_system_unitdir}/nexigon-firewall.service.d"
