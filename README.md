@@ -17,6 +17,8 @@ The Core Layer builds Nexigon Agent 0.7.0, the latest release of [nexigon/nexigo
 
 Both OTA layers enable the system update integration of the agent for their update engine as soon as the layer is included. Set `NEXIGON_SYSTEM_UPDATES = ""` to include a layer without enabling updates. The agent periodically resolves a version tag on Nexigon Hub. If the tagged version doesn't match what's running, it downloads and installs the bundle, reboots, and reports the outcome in the `dev.nexigon.ota.status` device property. The `dev.nexigon.ota.config` device property can hold updates, restrict them to maintenance windows, and limit retries. See [OTA Updates](https://docs.nexigon.dev/reference/ota-updates/) for the full update model.
 
+Set `NEXIGON_FIREWALL = "manage"` to have Nexigon Agent block incoming connections unless a rule that operators set in Nexigon allows them. This installs `nexigon-firewall`, which applies the firewall during boot before the network is configured. With `NEXIGON_PROVISIONING = "1"`, the pairing port stays open until a device applies its configuration. `NEXIGON_FIREWALL = "report"` only reports the firewalls of the device. See [Firewall](https://docs.nexigon.dev/agent/next/concepts/firewall).
+
 Using a different update engine? Nexigon Hub provides [composable primitives](https://nexigon.cloud/blog/2026-02-19-primitives-first-architecture) (repositories, versioned packages, device properties, events) that you can integrate with any update mechanism.
 
 ## Getting Started
