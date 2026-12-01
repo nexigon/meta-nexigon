@@ -1,4 +1,7 @@
-SUMMARY = "Nexigon systemd service management commands"
+# Deprecated: Nexigon Agent releases after 0.7 replace these commands with their
+# experimental systemd integration. Enable it with `[integrations.systemd]` in
+# NEXIGON_AGENT_EXTRA_CONF and remove this package from the image.
+SUMMARY = "Nexigon systemd service management commands (deprecated)"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
