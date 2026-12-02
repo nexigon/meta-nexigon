@@ -1,0 +1,5 @@
+[[persist]]
+directory = "/etc/NetworkManager/system-connections"
+
+[[persist]]
+directory = "/var/lib/NetworkManager"

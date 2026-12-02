@@ -81,8 +81,10 @@ NetworkManager to manage the target interfaces. For custom settings such as `pro
 
 For Wi-Fi, include a supported supplicant and the firmware for your hardware.
 Include ModemManager to report cellular signal. On images that include the
-Rugix state recipe, NetworkManager connection profiles persist across A/B
-updates. Enable
+Rugix state recipe, enabling the integration also persists NetworkManager
+connection profiles and state across A/B updates. If you enable the
+integration through custom agent configuration, set
+`NEXIGON_NETWORK_PERSIST = "1"` to opt into persistence. Enable
 `network` in `[instance.features]` on your Nexigon Hub instance.
 
 ## Credentials
