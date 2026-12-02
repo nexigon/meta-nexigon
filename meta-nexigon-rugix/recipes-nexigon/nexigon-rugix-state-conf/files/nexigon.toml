@@ -4,3 +4,7 @@ directory = "/etc/nexigon/agent/ssl"
 # Data of the agent, including the credentials saved by provisioning.
 [[persist]]
 directory = "/var/lib/nexigon"
+
+# NetworkManager keyfiles, including confirmed Nexigon connection profiles.
+[[persist]]
+directory = "/etc/NetworkManager/system-connections"
