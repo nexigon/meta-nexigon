@@ -67,6 +67,26 @@ mise run pair-qemu "eu.nexigon.cloud,<pairing key>"
 
 The images also contain no update package, so you choose one for each device under **Configure Updates** in Nexigon Hub. To build a package into the image, set `NEXIGON_OTA_REPOSITORY` and `NEXIGON_OTA_PACKAGE`, for example in a `.env` file.
 
+## Experimental Network Management
+
+Images that use NetworkManager can enable the experimental network integration
+in Nexigon Agent. Select an agent release that includes the integration, or
+select the Git recipe with `PREFERRED_VERSION_nexigon-agent = "0+git"` and pin
+`SRCREV:pn-nexigon-agent` to a revision that includes it. Set
+`NEXIGON_NETWORK_ENABLED = "1"` in `local.conf` or your Kas configuration to
+include NetworkManager and enable the agent integration. The image must use
+NetworkManager to manage the target interfaces. For custom settings such as `protected-interfaces`, leave
+`NEXIGON_NETWORK_ENABLED` at `"0"`, include NetworkManager in the image, and set
+`[integrations.network]` with `enabled = true` in `NEXIGON_AGENT_EXTRA_CONF`.
+
+For Wi-Fi, include a supported supplicant and the firmware for your hardware.
+Include ModemManager to report cellular signal. On images that include the
+Rugix state recipe, enabling the integration also persists NetworkManager
+connection profiles and state across A/B updates. If you enable the
+integration through custom agent configuration, set
+`NEXIGON_NETWORK_PERSIST = "1"` to opt into persistence. Enable
+`network` in `[instance.features]` on your Nexigon Hub instance.
+
 ## Credentials
 
 Nexigon Agent connects to Nexigon Hub with static credentials or with credentials obtained through provisioning:

@@ -9,6 +9,7 @@ SRC_URI = "file://agent.toml \
 S = "${UNPACKDIR}"
 
 RDEPENDS:${PN} = "nexigon-agent-service"
+RDEPENDS:${PN}:append = "${@' networkmanager' if d.getVar('NEXIGON_NETWORK_ENABLED') == '1' else ''}"
 
 # Static credentials. Without them, the agent uses the credentials saved by
 # provisioning.
@@ -25,6 +26,8 @@ NEXIGON_AGENT_SSL_DIR ??= ""
 # provisioning. Empty uses the agent default (/var/lib/nexigon/agent).
 NEXIGON_AGENT_DATA_DIR ??= ""
 NEXIGON_AGENT_EXTRA_CONF ??= ""
+# Enable experimental remote network management through NetworkManager.
+NEXIGON_NETWORK_ENABLED ??= "0"
 
 # Device fingerprint source:
 #   "machine-id"   - uses /etc/machine-id (default)
@@ -70,6 +73,10 @@ python do_validate_config() {
         bb.fatal('NEXIGON_PROVISIONING requires empty NEXIGON_HUB_URL and NEXIGON_TOKEN')
     if d.getVar('NEXIGON_PROVISIONING') == '1' and '[provisioning]' in (d.getVar('NEXIGON_AGENT_EXTRA_CONF') or ''):
         bb.fatal('NEXIGON_AGENT_EXTRA_CONF must not contain [provisioning] when NEXIGON_PROVISIONING is "1"')
+    if d.getVar('NEXIGON_NETWORK_ENABLED') not in ('0', '1'):
+        bb.fatal('NEXIGON_NETWORK_ENABLED must be "0" or "1"')
+    if d.getVar('NEXIGON_NETWORK_ENABLED') == '1' and '[integrations.network]' in (d.getVar('NEXIGON_AGENT_EXTRA_CONF') or ''):
+        bb.fatal('use NEXIGON_AGENT_EXTRA_CONF alone to supply a custom [integrations.network] table')
     updates = d.getVar('NEXIGON_SYSTEM_UPDATES')
     if updates not in ('', 'rugix', 'rauc'):
         bb.fatal('NEXIGON_SYSTEM_UPDATES must be "", "rugix", or "rauc"')
@@ -139,6 +146,10 @@ EOF
 
     if [ "${NEXIGON_PROVISIONING}" = "1" ]; then
         printf '\n[provisioning]\nenabled = true\n' >> ${D}${sysconfdir}/nexigon/agent.toml
+    fi
+
+    if [ "${NEXIGON_NETWORK_ENABLED}" = "1" ]; then
+        printf '\n[integrations.network]\nenabled = true\n' >> ${D}${sysconfdir}/nexigon/agent.toml
     fi
 
     if [ "${NEXIGON_COMMANDS_ENABLED}" = "1" ]; then
